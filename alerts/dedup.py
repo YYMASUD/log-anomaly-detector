@@ -1,6 +1,6 @@
 """Alert grouping and cooldown."""
 
-from datetime import datetime, timedelta, timezone, UTC
+from datetime import datetime, timedelta, timezone
 
 
 class AlertDeduplicator:
@@ -16,7 +16,7 @@ class AlertDeduplicator:
 
     def allow(self, templates: tuple[str, ...], now: datetime | None = None) -> bool:
         """Return whether an alert key can be delivered now."""
-        now = now or datetime.now(UTC)
+        now = now or datetime.now(timezone.UTC)
         key = self.group_key(templates)
         previous = self.last_sent.get(key)
         if previous and now - previous < self.cooldown:
