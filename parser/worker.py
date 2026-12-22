@@ -3,6 +3,7 @@
 import json
 import os
 import time
+from pathlib import Path
 
 import redis
 
@@ -19,7 +20,7 @@ def run(redis_url: str, database_url: str, group: str = "parser") -> None:
         if "BUSYGROUP" not in str(error):
             raise
     sessions = make_session_factory(database_url)
-    miner = TemplateMiner()
+    miner = TemplateMiner(Path(os.getenv("DRAIN_STATE_FILE", "models/drain_state.json")))
     while True:
         messages = client.xreadgroup(group, "parser-1", {"logs:raw": ">"}, count=50, block=1000)
         for _, entries in messages:
@@ -32,10 +33,12 @@ def run(redis_url: str, database_url: str, group: str = "parser") -> None:
                                               level=str(event.get("level", "INFO")), service=str(event.get("service", "unknown")),
                                               request_id=str(event.get("request_id", "")), parameters=list(parsed.parameters),
                                               payload=parsed.raw))
-                    client.xadd("logs:parsed", {"event": json.dumps({"template_id": parsed.template_id,
+                    client.xadd("logs:parsed", {"event": json.dumps({"timestamp": event.get("timestamp"),
+                               "template_id": parsed.template_id,
                                "template": parsed.template, "level": event.get("level", "INFO"),
-                               "service": event.get("service", "unknown")})})
-                except (KeyError, TypeError, ValueError):
+                               "service": event.get("service", "unknown"),
+                               "request_id": event.get("request_id"), "parameters": list(parsed.parameters)})})
+                except (KeyError, TypeError, ValueError, json.JSONDecodeError):
                     pass
                 finally:
                     client.xack("logs:raw", group, message_id)
