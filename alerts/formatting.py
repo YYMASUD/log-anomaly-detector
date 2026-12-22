@@ -11,5 +11,6 @@ def format_alert(anomaly: Anomaly, cause: str, dashboard_url: str = "http://loca
     line1 = f"[{anomaly.severity.upper()}] service={service} | "
     line2 = f"time={anomaly.start_time.isoformat()} | "
     line3 = f"what changed={changed} | new templates={additions} | "
-    line4 = f"templates={','.join(anomaly.templates_involved)} | likely cause={cause} | {dashboard_url}"
+    templates = ",".join(anomaly.templates_involved)
+    line4 = f"templates={templates} | likely cause={cause} | {dashboard_url}"
     return (line1 + line2 + line3 + line4)
