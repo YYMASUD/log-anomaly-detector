@@ -1,8 +1,8 @@
 # Real-Time Log Anomaly Detector
 
 A local-first pipeline that parses application logs, detects unusual behavior,
-suggests likely root causes, and alerts operators. This repository is being
-built incrementally according to the implementation phases in `pr.txt`.
+suggests likely root causes, and alerts operators. It helps operators find the
+first useful signal in noisy production logs before an outage expands.
 
 This implementation includes the complete local MVP: demo traffic and chaos
 injection, JSONL collection, masking/template parsing, PostgreSQL persistence,
@@ -42,7 +42,7 @@ All runtime settings are environment-backed. `.env.example` documents the
 development defaults. Secrets such as Slack webhooks belong in `.env` or the
 deployment environment and are excluded from version control.
 
-## Planned architecture
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -55,6 +55,12 @@ flowchart LR
   RCA --> Alerts[Slack / console]
   DB --> Dashboard[Streamlit dashboard]
 ```
+
+## Dashboard and alert screenshots
+
+> **Screenshot placeholder:** add the dashboard capture at `docs/dashboard.png`.
+
+> **Screenshot placeholder:** add the Slack alert capture at `docs/slack-alert.png`.
 
 ## Development
 
@@ -81,4 +87,26 @@ Use `offline_eval/download_hdfs.py` for the public Loghub HDFS reference, then
 prepare labeled predictions and run `offline_eval/evaluate.py`; output goes to
 `offline_eval/results.md`. The laptop profile uses a transition-frequency
 sequence model rather than a heavyweight neural checkpoint. Alembic metadata is
-provided while Compose creates the initial schema directly.
+provided while Compose creates the initial schema directly. Run `make
+evaluate-hdfs` to generate the HDFS results table from supplied data; benchmark
+values are never fabricated in the repository.
+
+Run demo evaluation from recorded chaos ground truth with:
+
+```sh
+make evaluate-demo
+```
+
+It reports detection rate, mean time to detect, false alerts per hour, and
+root-cause accuracy. The checked-in sample fixtures are only a reproducible
+verification fixture; production results should be generated from the actual
+demo ground-truth and anomaly files.
+
+## Phase 8 completion notes
+
+The test suite covers masking, template stability, z-score logic, alert
+cooldown, RCA deployment correlation, dependency ordering, windowing, demo
+evaluation, and failure injection. CI runs compilation, linting, formatting,
+type checking, and pytest. Workers are designed to retry external services and
+can be stopped by the container supervisor. Logs are masked before persistence;
+raw sensitive values are not sent to optional LLM summaries.

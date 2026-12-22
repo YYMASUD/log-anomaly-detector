@@ -1,0 +1,4 @@
+{"scenario":"db_timeout","enabled":true,"time":"2026-01-01T00:00:00+00:00"}
+{"scenario":"db_timeout","enabled":false,"time":"2026-01-01T00:10:00+00:00"}
+{"scenario":"pool_exhausted","enabled":true,"time":"2026-01-01T01:00:00+00:00"}
+{"scenario":"pool_exhausted","enabled":false,"time":"2026-01-01T01:10:00+00:00"}
