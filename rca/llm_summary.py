@@ -12,4 +12,3 @@ def summarize(report: str, enabled: bool = False, endpoint: str = "http://localh
                       headers={"Content-Type": "application/json"})
     with urlopen(request, timeout=30) as response:
         return str(json.loads(response.read()).get("response", ""))
-

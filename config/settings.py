@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     anomaly_spike_z_threshold: float = Field(default=4.0, ge=0)
     anomaly_minimum_count: int = Field(default=3, ge=1)
     detector_window_seconds: int = Field(default=60, ge=1)
+    rca_deploy_window_minutes: int = Field(default=10, ge=1)
+    dependency_graph: str = '{"auth": [], "catalog": ["auth"], "payment": ["catalog"]}'
+    llm_endpoint: str = "http://localhost:11434/api/generate"
 
     @property
     def database_url(self) -> str:

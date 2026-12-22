@@ -71,6 +71,10 @@ RCA prioritizes the first error, deployment correlation, service ordering, and
 similar resolved incidents. IPs, email addresses, tokens, and user IDs are
 masked before persistence or optional LLM submission.
 
+RCA dependency ordering is configured through `DEPENDENCY_GRAPH`. Ollama
+summaries are opt-in with `LLM_ENABLED=true`; the prompt contains only masked
+template names, service metadata, and counts.
+
 ## Evaluation and limitations
 
 Use `offline_eval/download_hdfs.py` for the public Loghub HDFS reference, then

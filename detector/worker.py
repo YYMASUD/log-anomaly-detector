@@ -3,6 +3,7 @@
 import json
 import os
 import time
+import json as json_module
 from datetime import datetime, timezone
 
 import redis
@@ -13,7 +14,8 @@ from alerts.dedup import AlertDeduplicator
 from alerts.formatting import format_alert
 from alerts.slack import send_alert
 from config.settings import get_settings
-from rca.analyzer import analyze
+from rca.analyzer import analyze, report_prompt
+from rca.llm_summary import summarize
 from storage.models import AnomalyRecord, make_session_factory
 
 
@@ -34,7 +36,13 @@ def run(redis_url: str, database_url: str) -> None:
 
     def persist_and_alert(anomaly) -> None:
         """Persist one anomaly and use console fallback when Slack is unset."""
-        report = analyze([{"template": anomaly.templates_involved[0], "service": "unknown"}], [], anomaly.start_time)
+        graph = json_module.loads(settings.dependency_graph)
+        report = analyze([{"template": anomaly.templates_involved[0], "service": "unknown"}], [], anomaly.start_time,
+                         settings.rca_deploy_window_minutes, dependency_graph=graph)
+        if settings.llm_enabled:
+            summary = summarize(report_prompt(report, {anomaly.templates_involved[0]: int(anomaly.score)}), True, settings.llm_endpoint)
+            report = analyze([{"template": anomaly.templates_involved[0], "service": "unknown"}], [], anomaly.start_time,
+                             settings.rca_deploy_window_minutes, dependency_graph=graph, llm_summary=summary)
         with session_factory.begin() as session:
             session.add(AnomalyRecord(id=anomaly.id, start_time=anomaly.start_time,
                                       detectors_triggered=list(anomaly.detectors_triggered),
