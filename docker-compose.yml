@@ -83,6 +83,8 @@ services:
       - "8501:8501"
     depends_on:
       - postgres
+    environment:
+      DATABASE_URL: postgresql+psycopg://log_anomaly:log_anomaly@postgres:5432/log_anomaly
 
 volumes:
   postgres-data:

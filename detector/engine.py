@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import hashlib
 
 from detector.new_template import NewTemplateDetector
 from detector.spike import is_spike
@@ -40,5 +41,6 @@ class DetectionEngine:
         if not signals:
             return None
         score = max(1.0, current / max(1.0, sum(history) / max(1, len(history))))
-        return Anomaly(str(id((template_id, current))), datetime.now(timezone.utc), tuple(signals), (template_id,), severity, score)
-
+        fingerprint = f"{template_id}:{','.join(signals)}:{current}"
+        anomaly_id = hashlib.sha256(fingerprint.encode()).hexdigest()[:16]
+        return Anomaly(anomaly_id, datetime.now(timezone.utc), tuple(signals), (template_id,), severity, score)
