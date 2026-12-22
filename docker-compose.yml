@@ -1,4 +1,17 @@
 services:
+  demo-app:
+    build: .
+    command: uvicorn demo_app.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    environment:
+      LOG_DIR: /logs
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-local-dev-token}
+    volumes:
+      - demo-logs:/logs
+    depends_on:
+      - redis
+
   postgres:
     image: postgres:16-alpine
     environment:
@@ -27,7 +40,27 @@ services:
       timeout: 3s
       retries: 10
 
+  collector:
+    build: .
+    command: python -m collector.agent
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      LOG_FILE: /logs/app.jsonl
+    volumes:
+      - demo-logs:/logs:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  dashboard:
+    build: .
+    command: streamlit run dashboard/app.py --server.address=0.0.0.0 --server.port=8501
+    ports:
+      - "8501:8501"
+    depends_on:
+      - postgres
+
 volumes:
   postgres-data:
   redis-data:
-
+  demo-logs:

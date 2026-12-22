@@ -9,7 +9,7 @@ htmlcov/
 .ruff_cache/
 models/
 logs/
+data/
 dist/
 build/
 *.egg-info/
-

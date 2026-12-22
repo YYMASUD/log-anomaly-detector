@@ -4,7 +4,7 @@ install:
 	python -m pip install -e '.[dev]'
 
 test:
-	pytest
+	python -m pytest
 
 lint:
 	ruff check .
@@ -22,4 +22,3 @@ compose-up:
 
 compose-down:
 	docker compose down
-
