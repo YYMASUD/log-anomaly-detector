@@ -1,7 +1,7 @@
 """Composable detection engine."""
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 import hashlib
 
 from detector.new_template import NewTemplateDetector
@@ -54,4 +54,4 @@ class DetectionEngine:
         score = max(1.0, current / max(1.0, sum(history) / max(1, len(history))))
         fingerprint = f"{template_id}:{','.join(signals)}:{current}"
         anomaly_id = hashlib.sha256(fingerprint.encode()).hexdigest()[:16]
-        return Anomaly(anomaly_id, start_time or datetime.now(timezone.utc), tuple(signals), (template_id,), severity, score)
+        return Anomaly(anomaly_id, start_time or datetime.now(UTC), tuple(signals), (template_id,), severity, score)

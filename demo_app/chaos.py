@@ -1,6 +1,6 @@
 """Failure injection state and ground-truth recording."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from pathlib import Path
 import os
 from threading import Lock
@@ -34,8 +34,8 @@ def set_scenario(name: str, enabled: bool) -> bool:
     with _lock:
         _state[name] = enabled
         if name == "bad_deploy" and enabled:
-            _state["bad_deploy_started_at"] = datetime.now(timezone.utc)  # type: ignore[assignment]
-        event = datetime.now(timezone.utc).isoformat()
+            _state["bad_deploy_started_at"] = datetime.now(UTC)  # type: ignore[assignment]
+        event = datetime.now(UTC).isoformat()
         with _ground_truth_path().open("a", encoding="utf-8") as output:
             output.write(f'{{"scenario":"{name}","enabled":{str(enabled).lower()},"time":"{event}"}}\n')
         _record_ground_truth(name, "on" if enabled else "off")
@@ -52,7 +52,7 @@ def _record_ground_truth(scenario: str, action: str) -> None:
         if _session_factory is None:
             _session_factory = make_session_factory(database_url)
         with _session_factory.begin() as session:
-            session.add(GroundTruthEvent(scenario=scenario, action=action, event_time=datetime.now(timezone.utc)))
+            session.add(GroundTruthEvent(scenario=scenario, action=action, event_time=datetime.now(UTC)))
     except Exception:
         _session_factory = None
 

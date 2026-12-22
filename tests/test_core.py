@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, UTC
 
 from alerts.dedup import AlertDeduplicator
 from detector.spike import is_spike
@@ -30,14 +30,14 @@ def test_spike_requires_minimum_count() -> None:
 
 def test_dedup_cooldown() -> None:
     dedup = AlertDeduplicator(5)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     assert dedup.allow(("T1",), now)
     assert not dedup.allow(("T1",), now + timedelta(minutes=1))
     assert dedup.allow(("T1",), now + timedelta(minutes=6))
 
 
 def test_rca_deployment_correlation() -> None:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     report = analyze([{"template": "database timeout", "service": "payment"}], [now], now)
     assert report.deployment_correlated
     assert "Database" in report.suggested_cause

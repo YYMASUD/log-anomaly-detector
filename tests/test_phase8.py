@@ -16,7 +16,7 @@ def test_window_rollover() -> None:
 
 def test_rca_dependency_order_and_similarity() -> None:
     report = analyze([{"template": "pool exhausted", "service": "payment"}], [],
-                     __import__("datetime").datetime.now(__import__("datetime").timezone.utc),
+                     __import__("datetime").datetime.now(__import__("datetime").datetime.UTC),
                      past_incidents=["payment pool exhausted"])
     assert report.dependency_order == ("payment",)
     assert report.similar_incidents

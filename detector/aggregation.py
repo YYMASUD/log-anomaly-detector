@@ -2,7 +2,7 @@
 
 from collections import Counter
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 
 
 @dataclass
@@ -24,9 +24,9 @@ class WindowAggregator:
 
     def add(self, template_id: str, level: str, service: str, timestamp: datetime | None = None) -> CountWindow | None:
         """Add an event and return a completed prior window when it rolls over."""
-        timestamp = timestamp or datetime.now(timezone.utc)
+        timestamp = timestamp or datetime.now(UTC)
         epoch = int(timestamp.timestamp())
-        start = datetime.fromtimestamp(epoch - epoch % self.window_seconds, tz=timezone.utc)
+        start = datetime.fromtimestamp(epoch - epoch % self.window_seconds, tz=UTC)
         if self.current is None:
             self.current = CountWindow(start, Counter(), {}, {})
         completed = None

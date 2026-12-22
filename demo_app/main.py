@@ -5,7 +5,7 @@ import logging
 import os
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException
@@ -50,7 +50,7 @@ async def request_timing(request, call_next):
 
 def emit(level: str, message: str, request_id: str, service: str = "catalog", latency_ms: float = 0.0) -> None:
     """Emit a structured application event to stdout and the log file."""
-    payload = {"timestamp": datetime.now(timezone.utc).isoformat(), "level": level, "service": service,
+    payload = {"timestamp": datetime.now(UTC).isoformat(), "level": level, "service": service,
                "message": message, "request_id": request_id, "latency_ms": round(latency_ms, 2)}
     logger.log(getattr(logging, level), message, extra={"payload": payload})
 

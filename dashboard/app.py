@@ -3,7 +3,7 @@
 import streamlit as st
 from pathlib import Path
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, UTC
 import pandas as pd
 import plotly.express as px
 from sqlalchemy import create_engine, select
@@ -22,7 +22,7 @@ if database_url:
         engine = create_engine(database_url)
         with Session(engine) as session:
             incidents = list(session.scalars(select(AnomalyRecord).order_by(AnomalyRecord.start_time.desc()).limit(100)))
-            since = datetime.now(timezone.utc) - timedelta(hours=1)
+            since = datetime.now(UTC) - timedelta(hours=1)
             logs = list(session.scalars(select(ParsedLog).where(ParsedLog.timestamp >= since).order_by(ParsedLog.timestamp)))
         log_rows = [{"time": item.timestamp, "service": item.service, "level": item.level,
                      "template": item.template_id} for item in logs]

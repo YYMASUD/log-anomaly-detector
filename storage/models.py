@@ -1,6 +1,6 @@
 """SQLAlchemy models used by the pipeline."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
 
 from sqlalchemy import DateTime, Float, Integer, JSON, String, Text, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
@@ -15,7 +15,7 @@ class ParsedLog(Base):
 
     __tablename__ = "parsed_logs"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
     template_id: Mapped[str] = mapped_column(String(64), index=True)
     template: Mapped[str] = mapped_column(Text)
     level: Mapped[str] = mapped_column(String(16), default="INFO")
