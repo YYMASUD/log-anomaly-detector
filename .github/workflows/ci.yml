@@ -2,11 +2,7 @@ name: CI
 
 on:
   push:
-    paths:
-      - "log-anomaly-detector/**"
   pull_request:
-    paths:
-      - "log-anomaly-detector/**"
 
 defaults:
   run:
@@ -26,4 +22,3 @@ jobs:
       - run: black --check .
       - run: mypy config
       - run: pytest
-
