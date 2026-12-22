@@ -8,7 +8,7 @@ from threading import Lock
 SCENARIOS = {"db_timeout", "pool_exhausted", "slow_responses", "memory_leak", "auth_failures", "new_bug", "bad_deploy"}
 _state: dict[str, bool] = {name: False for name in SCENARIOS}
 _lock = Lock()
-GROUND_TRUTH = Path("/logs/ground_truth.jsonl")
+GROUND_TRUTH = Path(__import__("os").getenv("GROUND_TRUTH_FILE", "/logs/ground_truth.jsonl"))
 
 
 def set_scenario(name: str, enabled: bool) -> bool:
