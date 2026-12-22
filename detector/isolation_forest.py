@@ -24,6 +24,11 @@ class WindowIsolationForest:
         """Return true when the window is anomalous."""
         return bool(self.model.predict(np.asarray([window], dtype=float))[0] == -1)
 
+    @property
+    def feature_count(self) -> int:
+        """Return the feature width expected by the fitted estimator."""
+        return int(getattr(self.model, "n_features_in_", 0))
+
     def save(self, path: Path) -> None:
         """Persist the fitted estimator and feature width."""
         path.parent.mkdir(parents=True, exist_ok=True)

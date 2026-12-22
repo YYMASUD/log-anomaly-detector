@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     alert_minimum_severity: str = "medium"
     alert_cooldown_minutes: int = Field(default=5, ge=1)
     dashboard_url: str = "http://localhost:8501"
+    detector_state_file: str = "models/detector_state.json"
+    isolation_forest_file: str = "models/isolation_forest.pkl"
+    sequence_model_file: str = "models/deeplog_lstm.pt"
 
     @property
     def database_url(self) -> str:

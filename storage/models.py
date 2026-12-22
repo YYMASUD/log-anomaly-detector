@@ -38,6 +38,12 @@ class AnomalyRecord(Base):
     root_cause: Mapped[str | None] = mapped_column(Text, nullable=True)
     feedback: Mapped[str | None] = mapped_column(String(32), nullable=True)
     resolution_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    rca_confidence: Mapped[float | None] = mapped_column(Float, nullable=True)
+    dependency_order: Mapped[list[str]] = mapped_column(JSON, default=list)
+    similar_incidents: Mapped[list[dict[str, object]]] = mapped_column(JSON, default=list)
+    deployment_correlated: Mapped[bool] = mapped_column(default=False)
+    llm_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    affected_services: Mapped[list[str]] = mapped_column(JSON, default=list)
 
 
 class GroundTruthEvent(Base):
@@ -55,4 +61,3 @@ def make_session_factory(database_url: str) -> sessionmaker:
     engine = create_engine(database_url, pool_pre_ping=True)
     Base.metadata.create_all(engine)
     return sessionmaker(bind=engine, expire_on_commit=False)
-

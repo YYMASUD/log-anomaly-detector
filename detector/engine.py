@@ -23,8 +23,9 @@ class Anomaly:
 class DetectionEngine:
     """Combine new-template and count-spike signals."""
 
-    def __init__(self, threshold: float = 4.0) -> None:
+    def __init__(self, threshold: float = 4.0, minimum_count: int = 3) -> None:
         self.threshold = threshold
+        self.minimum_count = minimum_count
         self.new_templates = NewTemplateDetector()
 
     def evaluate(self, template_id: str, level: str, history: list[float], current: int,
@@ -45,7 +46,7 @@ class DetectionEngine:
         if new:
             signals.append("new_template")
             severity = str(new["severity"])
-        if is_spike(history, current, self.threshold):
+        if is_spike(history, current, self.threshold, self.minimum_count):
             signals.append("spike")
             severity = "high" if severity == "low" else "critical"
         if not signals:

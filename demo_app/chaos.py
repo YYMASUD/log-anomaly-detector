@@ -33,6 +33,8 @@ def set_scenario(name: str, enabled: bool) -> bool:
         raise KeyError(name)
     with _lock:
         _state[name] = enabled
+        if name == "bad_deploy" and enabled:
+            _state["bad_deploy_started_at"] = datetime.now(timezone.utc)  # type: ignore[assignment]
         event = datetime.now(timezone.utc).isoformat()
         with _ground_truth_path().open("a", encoding="utf-8") as output:
             output.write(f'{{"scenario":"{name}","enabled":{str(enabled).lower()},"time":"{event}"}}\n')
@@ -74,3 +76,9 @@ def is_enabled(name: str) -> bool:
     """Return whether a scenario is currently active."""
     with _lock:
         return _state.get(name, False)
+
+
+def active_deployments() -> list[datetime]:
+    """Return deployment start times recorded by this process."""
+    value = _state.get("bad_deploy_started_at")
+    return [value] if isinstance(value, datetime) else []

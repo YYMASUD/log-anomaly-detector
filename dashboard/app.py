@@ -48,7 +48,12 @@ if database_url:
             detail = next(item for item in incidents if item.id == selected)
             st.subheader("Incident detail")
             st.write({"templates": detail.templates_involved, "root_cause": detail.root_cause,
-                      "severity": detail.severity, "score": detail.score})
+                      "severity": detail.severity, "score": detail.score,
+                      "confidence": detail.rca_confidence, "affected_services": detail.affected_services,
+                      "dependency_order": detail.dependency_order,
+                      "deployment_correlated": detail.deployment_correlated,
+                      "similar_incidents": detail.similar_incidents,
+                      "llm_summary": detail.llm_summary})
             samples = [item.payload for item in logs if item.template_id in detail.templates_involved][:10]
             st.json(samples)
     except Exception as error:

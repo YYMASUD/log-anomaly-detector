@@ -49,7 +49,7 @@ def run(redis_url: str, database_url: str, group: str = "parser") -> None:
                     pass
                 finally:
                     client.xack("logs:raw", group, message_id)
-
+    client.close()
 
 if __name__ == "__main__":
     while True:
