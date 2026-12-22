@@ -37,11 +37,31 @@ class SequenceModel:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({key: dict(value) for key, value in self.transitions.items()}), encoding="utf-8")
 
+    @classmethod
+    def load(cls, path: Path) -> "SequenceModel":
+        """Load transition counts from disk."""
+        model = cls()
+        values = json.loads(path.read_text(encoding="utf-8"))
+        model.transitions = defaultdict(Counter, {key: Counter(value) for key, value in values.items()})
+        return model
+
+
+def train_cli(output: Path, input_path: Path | None = None) -> None:
+    """Train from JSON request sequences, using normal-labelled sequences only."""
+    if input_path:
+        rows = json.loads(input_path.read_text(encoding="utf-8"))
+        sequences = [row["sequence"] for row in rows if row.get("label", "normal") == "normal"]
+    else:
+        sequences = [["login", "catalog", "checkout"], ["login", "catalog"]]
+    if not sequences:
+        raise ValueError("at least one normal sequence is required")
+    SequenceModel().fit(sequences).save(output)
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=["train"])
     parser.add_argument("--output", type=Path, default=Path("models/sequence.json"))
+    parser.add_argument("--input", type=Path)
     args = parser.parse_args()
-    SequenceModel().fit([["login", "catalog", "checkout"], ["login", "catalog"]]).save(args.output)
-
+    train_cli(args.output, args.input)
