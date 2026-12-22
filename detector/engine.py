@@ -27,11 +27,21 @@ class DetectionEngine:
         self.threshold = threshold
         self.new_templates = NewTemplateDetector()
 
-    def evaluate(self, template_id: str, level: str, history: list[float], current: int) -> Anomaly | None:
+    def evaluate(self, template_id: str, level: str, history: list[float], current: int,
+                 start_time: datetime | None = None) -> Anomaly | None:
         """Evaluate one event/window and return a normalized anomaly when applicable."""
+        return self._evaluate(template_id, level, history, current, start_time, check_new=True)
+
+    def evaluate_window(self, template_id: str, level: str, history: list[float], current: int,
+                        start_time: datetime | None = None) -> Anomaly | None:
+        """Evaluate a completed count window without re-triggering first-seen detection."""
+        return self._evaluate(template_id, level, history, current, start_time, check_new=False)
+
+    def _evaluate(self, template_id: str, level: str, history: list[float], current: int,
+                  start_time: datetime | None, check_new: bool) -> Anomaly | None:
         signals: list[str] = []
         severity = "low"
-        new = self.new_templates.check(template_id, level)
+        new = self.new_templates.check(template_id, level) if check_new else None
         if new:
             signals.append("new_template")
             severity = str(new["severity"])
@@ -43,4 +53,4 @@ class DetectionEngine:
         score = max(1.0, current / max(1.0, sum(history) / max(1, len(history))))
         fingerprint = f"{template_id}:{','.join(signals)}:{current}"
         anomaly_id = hashlib.sha256(fingerprint.encode()).hexdigest()[:16]
-        return Anomaly(anomaly_id, datetime.now(timezone.utc), tuple(signals), (template_id,), severity, score)
+        return Anomaly(anomaly_id, start_time or datetime.now(timezone.utc), tuple(signals), (template_id,), severity, score)

@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     llm_enabled: bool = False
     model_dir: str = "./models"
     anomaly_spike_z_threshold: float = Field(default=4.0, ge=0)
+    anomaly_minimum_count: int = Field(default=3, ge=1)
+    detector_window_seconds: int = Field(default=60, ge=1)
 
     @property
     def database_url(self) -> str:
@@ -37,4 +39,3 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """Return the process-wide settings instance."""
     return Settings()
-
