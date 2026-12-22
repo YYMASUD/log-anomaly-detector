@@ -30,7 +30,7 @@ def run(redis_url: str, database_url: str) -> None:
     session_factory = make_session_factory(database_url)
     engine = DetectionEngine()
     settings = get_settings()
-    dedup = AlertDeduplicator()
+    dedup = AlertDeduplicator(settings.alert_cooldown_minutes)
     history: dict[str, list[float]] = {}
     aggregator = WindowAggregator(settings.detector_window_seconds)
 
@@ -49,8 +49,12 @@ def run(redis_url: str, database_url: str) -> None:
                                       templates_involved=list(anomaly.templates_involved),
                                       severity=anomaly.severity, score=anomaly.score,
                                       root_cause=report.suggested_cause))
-        if dedup.allow(anomaly.templates_involved):
-            send_alert(format_alert(anomaly, report.suggested_cause), settings.slack_webhook_url)
+        levels = {"low": 0, "medium": 1, "high": 2, "critical": 3}
+        if levels.get(anomaly.severity, 0) >= levels.get(settings.alert_minimum_severity, 1) and dedup.allow(anomaly.templates_involved):
+            send_alert(format_alert(anomaly, report.suggested_cause, settings.dashboard_url,
+                                    report.affected_services[0] if report.affected_services else "unknown",
+                                    anomaly.templates_involved if "new_template" in anomaly.detectors_triggered else ()),
+                        settings.slack_webhook_url)
 
     def process_window(window: CountWindow) -> None:
         """Evaluate each template count against its previous 30 windows."""

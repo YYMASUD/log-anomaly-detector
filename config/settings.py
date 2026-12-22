@@ -28,6 +28,9 @@ class Settings(BaseSettings):
     rca_deploy_window_minutes: int = Field(default=10, ge=1)
     dependency_graph: str = '{"auth": [], "catalog": ["auth"], "payment": ["catalog"]}'
     llm_endpoint: str = "http://localhost:11434/api/generate"
+    alert_minimum_severity: str = "medium"
+    alert_cooldown_minutes: int = Field(default=5, ge=1)
+    dashboard_url: str = "http://localhost:8501"
 
     @property
     def database_url(self) -> str:
