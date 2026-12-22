@@ -7,10 +7,14 @@ services:
     environment:
       LOG_DIR: /logs
       ADMIN_TOKEN: ${ADMIN_TOKEN:-local-dev-token}
+      DATABASE_URL: postgresql+psycopg://log_anomaly:log_anomaly@postgres:5432/log_anomaly
     volumes:
       - demo-logs:/logs
     depends_on:
-      - redis
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
 
   postgres:
     image: postgres:16-alpine

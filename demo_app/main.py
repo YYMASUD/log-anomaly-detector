@@ -10,7 +10,7 @@ from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException
 
-from demo_app.chaos import SCENARIOS, is_enabled, set_scenario
+from demo_app.chaos import SCENARIOS, is_enabled, memory_event_count, reset_memory_events, set_scenario
 
 
 class JsonFileHandler(logging.Handler):
@@ -35,10 +35,23 @@ if not logger.handlers:
 app = FastAPI(title="Log Anomaly Detector Demo")
 
 
-def emit(level: str, message: str, request_id: str, service: str = "catalog") -> None:
+@app.middleware("http")
+async def request_timing(request, call_next):
+    """Emit a completion event with the measured request latency."""
+    started = time.perf_counter()
+    request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
+    response = await call_next(request)
+    service = {"login": "auth", "products": "catalog", "cart": "catalog", "checkout": "payment"}.get(
+        request.url.path.strip("/").split("/")[-1], "demo")
+    emit("INFO", "request completed", request_id, service, (time.perf_counter() - started) * 1000)
+    response.headers["X-Request-ID"] = request_id
+    return response
+
+
+def emit(level: str, message: str, request_id: str, service: str = "catalog", latency_ms: float = 0.0) -> None:
     """Emit a structured application event to stdout and the log file."""
     payload = {"timestamp": datetime.now(timezone.utc).isoformat(), "level": level, "service": service,
-               "message": message, "request_id": request_id, "latency_ms": 0}
+               "message": message, "request_id": request_id, "latency_ms": round(latency_ms, 2)}
     logger.log(getattr(logging, level), message, extra={"payload": payload})
 
 
@@ -68,7 +81,11 @@ def products() -> list[dict[str, object]]:
     if is_enabled("db_timeout"):
         emit("ERROR", "database connection timeout", request_id, "catalog")
     elif is_enabled("memory_leak"):
-        emit("WARNING", "memory usage increasing rapidly", request_id, "catalog")
+        count = memory_event_count()
+        if count >= 5:
+            emit("CRITICAL", "out of memory: heap allocation failed", request_id, "catalog")
+            raise HTTPException(503, "memory exhausted")
+        emit("WARNING", f"memory usage increasing rapidly allocation={count}", request_id, "catalog")
     else:
         emit("INFO", "products listed", request_id)
     return [{"id": 1, "name": "Notebook", "price": 12.0}]
@@ -88,12 +105,18 @@ def cart() -> dict[str, object]:
 def checkout() -> dict[str, str]:
     """Complete a demo checkout or emit an injected payment failure."""
     request_id = str(uuid.uuid4())
+    if is_enabled("db_timeout"):
+        emit("ERROR", "database connection timeout", request_id, "payment")
+        raise HTTPException(504, "payment database timeout")
     if is_enabled("pool_exhausted"):
         emit("ERROR", "connection pool exhausted", request_id, "payment")
         raise HTTPException(503, "payment unavailable")
     if is_enabled("new_bug"):
-        emit("CRITICAL", "UnexpectedCheckoutStateException stack trace", request_id, "payment")
+        emit("CRITICAL", "UnexpectedCheckoutStateException\nTraceback (most recent call last):\n  checkout", request_id, "payment")
         raise HTTPException(500, "checkout failed")
+    if is_enabled("bad_deploy"):
+        emit("ERROR", "deployment regression: payment validation failed", request_id, "payment")
+        raise HTTPException(500, "deployed checkout regression")
     emit("INFO", "checkout completed", request_id, "payment")
     return {"status": "paid"}
 
@@ -105,4 +128,7 @@ def chaos(scenario: str, action: str, x_admin_token: str | None = Header(default
         raise HTTPException(403, "admin token required")
     if scenario not in SCENARIOS or action not in {"on", "off"}:
         raise HTTPException(404, "unknown scenario or action")
-    return {"scenario": scenario, "enabled": set_scenario(scenario, action == "on")}
+    enabled = set_scenario(scenario, action == "on")
+    if not enabled and scenario == "memory_leak":
+        reset_memory_events()
+    return {"scenario": scenario, "enabled": enabled}
