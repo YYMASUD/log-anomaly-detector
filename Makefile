@@ -27,6 +27,6 @@ evaluate-demo:
 	python -m offline_eval.demo_eval offline_eval/sample_ground_truth.jsonl offline_eval/sample_anomalies.jsonl --output offline_eval/demo_results.md
 
 evaluate-hdfs:
-	python -m offline_eval.download_hdfs
-	python -m offline_eval.prepare data/HDFS_labels.csv data/HDFS_prepared.csv
+	python -m offline_eval.download_hdfs --output data/HDFS.log
+	python -m offline_eval.prepare data/HDFS.log data/HDFS_prepared.csv --hdfs-log data/HDFS.log --hdfs-labels data/anomaly_label.csv
 	python -m offline_eval.evaluate data/HDFS_prepared.csv --output offline_eval/results.md

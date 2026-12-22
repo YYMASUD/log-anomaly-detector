@@ -4,6 +4,7 @@ import json
 import os
 import time
 import json as json_module
+import signal
 from datetime import datetime, timezone
 
 import redis
@@ -65,7 +66,13 @@ def run(redis_url: str, database_url: str) -> None:
             if anomaly:
                 persist_and_alert(anomaly)
 
-    while True:
+    running = True
+    def shutdown(*_args: object) -> None:
+        nonlocal running
+        running = False
+    signal.signal(signal.SIGTERM, shutdown)
+    signal.signal(signal.SIGINT, shutdown)
+    while running:
         messages = client.xreadgroup("detector", "detector-1", {"logs:parsed": ">"}, count=50, block=1000)
         for _, entries in messages:
             for message_id, values in entries:

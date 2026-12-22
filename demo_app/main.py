@@ -129,6 +129,8 @@ def chaos(scenario: str, action: str, x_admin_token: str | None = Header(default
     if scenario not in SCENARIOS or action not in {"on", "off"}:
         raise HTTPException(404, "unknown scenario or action")
     enabled = set_scenario(scenario, action == "on")
+    if enabled and scenario == "bad_deploy":
+        emit("INFO", "deployment started version=checkout-v2", str(uuid.uuid4()), "payment")
     if not enabled and scenario == "memory_leak":
         reset_memory_events()
     return {"scenario": scenario, "enabled": enabled}

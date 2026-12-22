@@ -16,5 +16,5 @@ jobs:
       - run: python -m compileall -q .
       - run: ruff check .
       - run: black --check .
-      - run: mypy config
+      - run: mypy config demo_app collector parser detector alerts rca storage offline_eval
       - run: pytest -q

@@ -2,19 +2,22 @@
 
 import argparse
 from pathlib import Path
-from urllib.request import urlretrieve
+from urllib.request import Request, urlopen
+import os
 
 
-HDFS_URL = "https://raw.githubusercontent.com/logpai/loghub/master/HDFS/README.md"
+HDFS_URL = os.getenv("HDFS_LOG_URL", "https://raw.githubusercontent.com/logpai/loghub/master/HDFS/HDFS.log")
+LABEL_URL = os.getenv("HDFS_LABEL_URL", "https://raw.githubusercontent.com/logpai/loghub/master/HDFS/anomaly_label.csv")
 
 
 def download(output: Path) -> None:
-    """Download the public dataset documentation/source marker."""
+    """Download the public HDFS log and anomaly-label files."""
     output.parent.mkdir(parents=True, exist_ok=True)
-    urlretrieve(HDFS_URL, output)
-    output.with_name("HDFS_labels.csv").write_text(
-        "split,truth,template_0,template_1\ntrain,0,1,0\ntest,1,8,0\ntest,0,1,1\n",
-        encoding="utf-8")
+    with urlopen(Request(HDFS_URL, headers={"User-Agent": "log-anomaly-detector"}), timeout=60) as response:
+        output.write_bytes(response.read())
+    labels = output.with_name("anomaly_label.csv")
+    with urlopen(Request(LABEL_URL, headers={"User-Agent": "log-anomaly-detector"}), timeout=60) as response:
+        labels.write_bytes(response.read())
 
 
 if __name__ == "__main__":

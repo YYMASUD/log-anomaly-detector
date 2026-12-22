@@ -3,17 +3,25 @@
 import json
 import os
 import time
+import signal
+from collections.abc import Callable
 from pathlib import Path
 
 import redis
 
 
-def collect(path: str, redis_url: str, stream: str = "logs:raw") -> None:
+def collect(path: str, redis_url: str, stream: str = "logs:raw", stop: Callable[[], bool] | None = None) -> None:
     """Tail a log file, reconnecting after rotation or Redis outages."""
     client = redis.Redis.from_url(redis_url, decode_responses=True)
     position = 0
     inode = None
-    while True:
+    running = True
+    def shutdown(*_args: object) -> None:
+        nonlocal running
+        running = False
+    signal.signal(signal.SIGTERM, shutdown)
+    signal.signal(signal.SIGINT, shutdown)
+    while running and (stop is None or not stop()):
         file_path = Path(path)
         try:
             stat = file_path.stat()
@@ -24,7 +32,7 @@ def collect(path: str, redis_url: str, stream: str = "logs:raw") -> None:
                 source.seek(position)
                 while line := source.readline():
                     position = source.tell()
-                    while True:
+                    while running:
                         try:
                             client.xadd(stream, {"line": line.rstrip("\n")}, maxlen=10000, approximate=True)
                             break

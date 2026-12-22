@@ -3,6 +3,7 @@
 import json
 import os
 import time
+import signal
 from pathlib import Path
 
 import redis
@@ -21,7 +22,13 @@ def run(redis_url: str, database_url: str, group: str = "parser") -> None:
             raise
     sessions = make_session_factory(database_url)
     miner = TemplateMiner(Path(os.getenv("DRAIN_STATE_FILE", "models/drain_state.json")))
-    while True:
+    running = True
+    def shutdown(*_args: object) -> None:
+        nonlocal running
+        running = False
+    signal.signal(signal.SIGTERM, shutdown)
+    signal.signal(signal.SIGINT, shutdown)
+    while running:
         messages = client.xreadgroup(group, "parser-1", {"logs:raw": ">"}, count=50, block=1000)
         for _, entries in messages:
             for message_id, values in entries:
