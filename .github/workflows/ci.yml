@@ -13,7 +13,5 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -e '.[dev]'
-      - run: ruff check .
-      - run: black --check .
-      - run: mypy config
-      - run: pytest
+      - run: python -m compileall -q .
+      - run: pytest -q

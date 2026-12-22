@@ -11,6 +11,7 @@ COPY parser ./parser
 COPY detector ./detector
 COPY alerts ./alerts
 COPY rca ./rca
+COPY storage ./storage
 COPY offline_eval ./offline_eval
 COPY dashboard ./dashboard
 RUN pip install --no-cache-dir .

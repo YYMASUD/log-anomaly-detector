@@ -28,4 +28,3 @@ def is_enabled(name: str) -> bool:
     """Return whether a scenario is currently active."""
     with _lock:
         return _state.get(name, False)
-

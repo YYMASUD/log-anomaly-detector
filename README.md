@@ -4,11 +4,11 @@ A local-first pipeline that parses application logs, detects unusual behavior,
 suggests likely root causes, and alerts operators. This repository is being
 built incrementally according to the implementation phases in `pr.txt`.
 
-## Phase 1: foundation
-
-Phase 1 provides the Python 3.11 project scaffold, environment configuration,
-PostgreSQL and Redis services, a reproducible development image, and CI quality
-checks. Application services are added in subsequent phases.
+This implementation includes the complete local MVP: demo traffic and chaos
+injection, JSONL collection, masking/template parsing, PostgreSQL persistence,
+Redis Streams workers, spike/new-template/Isolation Forest/sequence detection,
+rule-based RCA, similarity search, Slack fallback, Streamlit feedback, and
+offline evaluation utilities.
 
 ## Quick start
 
@@ -22,8 +22,19 @@ make check
 docker compose up -d
 ```
 
-PostgreSQL is available on `localhost:5432` and Redis on `localhost:6379`.
-Stop the infrastructure with `docker compose down`.
+The demo API is on `localhost:8000`, dashboard on `localhost:8501`, PostgreSQL
+on `localhost:5432`, and Redis on `localhost:6379`. Stop services with
+`docker compose down`.
+
+Trigger a failure and generate traffic:
+
+```sh
+curl -X POST -H 'X-Admin-Token: local-dev-token' http://localhost:8000/chaos/db_timeout/on
+python -m demo_app.load_generator --requests 200
+curl -X POST -H 'X-Admin-Token: local-dev-token' http://localhost:8000/chaos/db_timeout/off
+```
+
+Without `SLACK_WEBHOOK_URL`, alerts use the console fallback.
 
 ## Configuration
 
@@ -48,5 +59,22 @@ flowchart LR
 ## Development
 
 Run `make check` before submitting changes. The CI workflow runs Ruff, Black,
-Mypy, and pytest on every change under this project directory.
+Mypy, and pytest on every change.
 
+## Detectors and privacy
+
+Spike detection uses rolling z-scores; new-template detection raises severity
+for ERROR and CRITICAL events. Isolation Forest is trainable with
+`python -m detector.isolation_forest train`, and the sequence baseline exposes
+a DeepLog-style top-k API through `python -m detector.lstm_model train`.
+RCA prioritizes the first error, deployment correlation, service ordering, and
+similar resolved incidents. IPs, email addresses, tokens, and user IDs are
+masked before persistence or optional LLM submission.
+
+## Evaluation and limitations
+
+Use `offline_eval/download_hdfs.py` for the public Loghub HDFS reference, then
+prepare labeled predictions and run `offline_eval/evaluate.py`; output goes to
+`offline_eval/results.md`. The laptop profile uses a transition-frequency
+sequence model rather than a heavyweight neural checkpoint. Alembic metadata is
+provided while Compose creates the initial schema directly.

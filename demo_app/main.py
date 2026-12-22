@@ -67,6 +67,8 @@ def products() -> list[dict[str, object]]:
         time.sleep(0.25)
     if is_enabled("db_timeout"):
         emit("ERROR", "database connection timeout", request_id, "catalog")
+    elif is_enabled("memory_leak"):
+        emit("WARNING", "memory usage increasing rapidly", request_id, "catalog")
     else:
         emit("INFO", "products listed", request_id)
     return [{"id": 1, "name": "Notebook", "price": 12.0}]
@@ -76,6 +78,8 @@ def products() -> list[dict[str, object]]:
 def cart() -> dict[str, object]:
     """Return the demo cart."""
     request_id = str(uuid.uuid4())
+    if is_enabled("bad_deploy"):
+        emit("ERROR", "deployment checkout-v2 introduced payment regression", request_id, "payment")
     emit("INFO", "cart loaded", request_id)
     return {"items": []}
 
@@ -102,4 +106,3 @@ def chaos(scenario: str, action: str, x_admin_token: str | None = Header(default
     if scenario not in SCENARIOS or action not in {"on", "off"}:
         raise HTTPException(404, "unknown scenario or action")
     return {"scenario": scenario, "enabled": set_scenario(scenario, action == "on")}
-

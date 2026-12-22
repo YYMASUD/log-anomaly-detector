@@ -20,6 +20,7 @@ dependencies = [
   "scikit-learn>=1.5,<2",
   "streamlit>=1.40,<2",
   "plotly>=5.24,<6",
+  "alembic>=1.14,<2",
 ]
 
 [project.optional-dependencies]
@@ -43,7 +44,7 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=config --cov-report=term-missing"
+addopts = "--cov=config --cov=parser --cov=detector --cov=rca --cov=alerts --cov-report=term-missing"
 
 [tool.black]
 line-length = 100
